@@ -1,5 +1,6 @@
 // English before/after model with panels, search fields and unfolding sections. Uses demo.css. Page data is in `const D` of each page.
 // tell = [before, after] text after Enter, noesc = Esc does not close the panel in "Before", more = text that unfolds under a button.
+// trap = [text, text after Esc]: Tab cannot leave this field in "Before". D.auto = the panel is open from the start, its value is the text after it closes. shut = closes the panel.
 // a = what a screen reader says before ('' = Tab skips it), b = the same after, w = comment shown in "Before".
 const P = {
   cart: '<path d="M3 4h2l2.500 11h10l2-8H6"/><circle cx="9" cy="19" r="1.500"/><circle cx="16" cy="19" r="1.500"/>',
@@ -54,7 +55,7 @@ function build(id) {
   const row = r => r.cards ? `<div class="row" style="margin-bottom:12px">${r.cards.map(c => `<div class="item">${c.map(html).join('')}</div>`).join('')}</div>` : `<div class="${r.c || 'line'}" ${r.id ? `data-row="${r.id}"` : ''}>${r.items.map(html).join('')}</div>`;
   shop.innerHTML = D.rows.map(row).join('') + `<div class="pop dlg" role="dialog" aria-label="${D.dlg ? D.dlg.t : ''}"><b>${D.dlg ? D.dlg.t : ''}</b><div class="line">${D.dlg ? D.dlg.items.map(html).join('') : ''}</div></div><div class="pop box" role="dialog" aria-label="Message"><b></b><p></p><button class="go">Close</button></div>`;
   const box = $('.box', shop), dlg = $('.dlg', shop), close = $('button', box);
-  const shut = back => { const to = from && dlg.contains(from) ? opener : from || opener; box.classList.remove('on'); dlg.classList.remove('on'); if (back && to) to.focus(); from = opener = null; };
+  const shut = back => { const to = from && dlg.contains(from) ? opener : from || opener; box.classList.remove('on'); dlg.classList.remove('on'); if (back && to) to.focus(); else if (back && D.auto) { shop.focus({ preventScroll: true }); out.textContent = D.auto; } from = opener = null; };
   const paint = () => list.forEach((e, i) => {
     const el = $(`[data-i="${i}"]`, shop); if (!el) return;
     if (e.pick) { const on = st.sel == e.pick; el.classList.toggle('sel', on); if (speak(e, id)) el.setAttribute('aria-pressed', on); }
@@ -74,7 +75,8 @@ function build(id) {
     }
     if (e.rm) { $('[data-row="item"]', shop).innerHTML = '<p class="msg">The cart is empty.</p>'; const n = $(`[data-i="${list.findIndex(x => x.next)}"]`, shop); if (n) n.focus(); out.textContent = `“${e.rm}”`; return; }
     if (e.dlg) { from = opener = el; dlg.classList.add('on'); if (id == 'b') $('input,[tabindex="0"]', dlg).focus(); else out.textContent = D.dlg.stay; return; }
-    if (e.tell) { const m = e.tell[id == 'a' ? 0 : 1]; if (m) out.textContent = m; return; }
+    if (e.shut) { shut(true); return; }
+    if (e.tell) { const m = st.sel && e.tell[2] ? e.tell[2].replace('{sel}', st.sel) : e.tell[id == 'a' ? 0 : 1]; if (m) out.textContent = m; return; }
     if (e.more) {
       const next = el.nextElementSibling, open = next && next.matches('.more');
       if (open) next.remove(); else el.insertAdjacentHTML('afterend', `<p class="more">${e.more}</p>`);
@@ -94,6 +96,10 @@ function build(id) {
       el.setAttribute('aria-label', name(t) || 'no name');
       el.addEventListener('focus', () => out.textContent = `“${e.show && st.sel ? `${e.show} ${st.sel}, ${role(t)}` : t}${e.pick && st.sel == e.pick ? ', selected' : ''}”${id == 'a' && e.w ? ' ' + e.w : ''}`);
     } else { el.setAttribute('aria-hidden', 'true'); if (inp) el.tabIndex = -1; }
+    if (e.trap && id == 'a') el.addEventListener('keydown', k => {
+      if (k.key == 'Tab') { k.preventDefault(); out.textContent = e.trap[0]; }
+      if (k.key == 'Escape') { k.stopPropagation(); shop.focus({ preventScroll: true }); out.textContent = e.trap[1]; }
+    });
     if (e.q) el.addEventListener('change', () => { if (!(+el.value > 0)) { el.value = 1; out.textContent = 'The quantity goes back to 1.'; } });
     el.addEventListener('click', () => act(e, el));
     el.addEventListener('keydown', k => { if (t && !inp && (k.key == 'Enter' || k.key == ' ')) { k.preventDefault(); act(e, el); } });
@@ -107,6 +113,10 @@ function build(id) {
     }
   };
   paint();
-  return () => { out.textContent = D.start[id == 'a' ? 0 : 1]; shop.focus({ preventScroll: true }); };
+  return () => {
+    if (D.auto) dlg.classList.add('on');
+    if (D.auto && id == 'b') $('input,[tabindex="0"]', dlg).focus({ preventScroll: true }); else shop.focus({ preventScroll: true });
+    out.textContent = D.start[id == 'a' ? 0 : 1];
+  };
 }
 for (const id of ['a', 'b']) { build(id); document.getElementById(id + 'go').onclick = () => build(id)(); }
