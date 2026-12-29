@@ -1,7 +1,7 @@
 // English before/after model with panels, search fields and unfolding sections. Uses demo.css. Page data is in `const D` of each page.
-// tell = [before, after] text after Enter, noesc = Esc does not close the panel in "Before", more = text that unfolds under a button.
+// tell = [before, after] text after Enter, noesc = Esc does not close the panel in "Before" (2 = in both), more = text that unfolds under a button.
 // trap = [text, text after Esc]: Tab cannot leave this field in "Before". D.auto = the panel is open from the start, its value is the text after it closes. shut = closes the panel.
-// a = what a screen reader says before ('' = Tab skips it), b = the same after, w = comment shown in "Before".
+// a = what a screen reader says before ('' = Tab skips it), b = the same after, w = comment shown in "Before" (wo = only while the panel is open).
 const P = {
   cart: '<path d="M3 4h2l2.500 11h10l2-8H6"/><circle cx="9" cy="19" r="1.500"/><circle cx="16" cy="19" r="1.500"/>',
   search: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
@@ -94,7 +94,7 @@ function build(id) {
     if (t) {
       if (!inp) { el.tabIndex = 0; el.setAttribute('role', role(t)); }
       el.setAttribute('aria-label', name(t) || 'no name');
-      el.addEventListener('focus', () => out.textContent = `“${e.show && st.sel ? `${e.show} ${st.sel}, ${role(t)}` : t}${e.pick && st.sel == e.pick ? ', selected' : ''}”${id == 'a' && e.w ? ' ' + e.w : ''}`);
+      el.addEventListener('focus', () => out.textContent = `“${e.show && st.sel ? `${e.show} ${st.sel}, ${role(t)}` : t}${e.pick && st.sel == e.pick ? ', selected' : ''}”${id == 'a' && e.w && !(e.wo && !dlg.classList.contains('on')) ? ' ' + e.w : ''}`);
     } else { el.setAttribute('aria-hidden', 'true'); if (inp) el.tabIndex = -1; }
     if (e.trap && id == 'a') el.addEventListener('keydown', k => {
       if (k.key == 'Tab') { k.preventDefault(); out.textContent = e.trap[0]; }
@@ -105,7 +105,7 @@ function build(id) {
     el.addEventListener('keydown', k => { if (t && !inp && (k.key == 'Enter' || k.key == ' ')) { k.preventDefault(); act(e, el); } });
   });
   shop.onkeydown = k => {
-    if (k.key == 'Escape' && !(id == 'a' && D.noesc && dlg.classList.contains('on') && !box.classList.contains('on'))) shut(true);
+    if (k.key == 'Escape' && !((D.noesc == 2 || id == 'a' && D.noesc) && dlg.classList.contains('on') && !box.classList.contains('on'))) shut(true);
     const p = [box, dlg].find(x => x.classList.contains('on') && x.contains(document.activeElement));
     if (k.key == 'Tab' && p && (id == 'b' || p == box)) {
       const f = [...p.querySelectorAll('[tabindex="0"],button,input')], n = f.indexOf(document.activeElement) + (k.shiftKey ? -1 : 1);
