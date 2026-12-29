@@ -92,7 +92,7 @@ function build(id) {
     if (t) {
       if (!inp) { el.tabIndex = 0; el.setAttribute('role', role(t)); }
       el.setAttribute('aria-label', name(t) || 'no name');
-      el.addEventListener('focus', () => out.textContent = `“${e.show && st.sel ? `${e.show} ${st.sel}, button` : t}${e.pick && st.sel == e.pick ? ', selected' : ''}”${id == 'a' && e.w ? ' ' + e.w : ''}`);
+      el.addEventListener('focus', () => out.textContent = `“${e.show && st.sel ? `${e.show} ${st.sel}, ${role(t)}` : t}${e.pick && st.sel == e.pick ? ', selected' : ''}”${id == 'a' && e.w ? ' ' + e.w : ''}`);
     } else { el.setAttribute('aria-hidden', 'true'); if (inp) el.tabIndex = -1; }
     if (e.q) el.addEventListener('change', () => { if (!(+el.value > 0)) { el.value = 1; out.textContent = 'The quantity goes back to 1.'; } });
     el.addEventListener('click', () => act(e, el));
