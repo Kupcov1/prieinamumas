@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="en" style="--s:#cfe6e2"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Close the Shopping Cart panel with the keyboard</title><meta name="robots" content="noindex"><link rel="stylesheet" href="demo.css"></head><body><script>const D={"d":"did.ie","h":"After “Add to cart”, get into the cart panel and close it","l":"In “Before”, the Shopping Cart panel opens, but the focus stays on the page behind it. Escape does nothing, and Tab never reaches the X. In “After”, the focus moves into the panel, and Escape closes it.","start":["Press Tab to “Add to cart” and press Enter. In the window, Tab to “Add to Cart” and press Enter. Then try Escape and Tab.","Press Tab to “Add to cart” and press Enter. In the window, Tab to “Add to Cart” and press Enter. Then press Escape."],"noesc":1,"dlg":{"t":"Shopping Cart","stay":"The Shopping Cart panel is open, but the focus is still on “Add to cart” behind it.","items":[{"k":"x","t":"","a":"","b":"Close cart, button","shut":1},{"k":"minus","t":"","a":"","b":"Decrease quantity, button","tell":["","The quantity would go down."]},{"k":"field","t":"Quantity","a":"Quantity, edit field","b":"Quantity, edit field","q":1},{"k":"plus","t":"","a":"","b":"Increase quantity, button","tell":["","The quantity would go up."]},{"k":"buy","t":"Remove","a":"Remove, button","b":"Remove, button","s":1,"tell":["The kettle would be removed here.","The kettle would be removed here."]},{"k":"buy","t":"Checkout","a":"Checkout, link","b":"Checkout, link","w":"You got here backwards. On the real page this takes about 29 presses of Shift+Tab. The X was not on the way.","wo":1,"pop":["Checkout","The checkout would open here."]}]},"rows":[{"c":"bar","items":[{"k":"txt","t":"Kitchen","a":"Kitchen, link","b":"Kitchen, link"},{"k":"txt","t":"Laundry","a":"Laundry, link","b":"Laundry, link"}]},{"items":[{"k":"label","t":"Glass kettle 1.7 l, €49.99"}]},{"items":[{"k":"buy","t":"Add to cart","a":"Add to cart, button","b":"Add to cart, button","dlg":1}]},{"items":[{"k":"txt","t":"Find in Store","a":"Find in Store, link","b":"Find in Store, link","w":"This link is on the page behind the open panel.","wo":1,"pop":["Find in Store","A list of stores would open here."]}]},{"items":[{"k":"txt","t":"Delivery details","a":"Delivery details, link","b":"Delivery details, link","w":"Still behind the panel.","wo":1,"pop":["Delivery details","Delivery information would show here."]}]}],"fix":[["After you add a product, the Shopping Cart panel opens over the page, but the focus stays on “Add to cart” behind it. Tab goes on through the covered page.","The focus moves into the panel and stays there until you close it. Then it returns to “Add to cart”.","2.4.3"],["The X that closes the panel is never reached by keyboard, and Escape does nothing.","Tab reaches the X, Enter closes the panel, and Escape closes it too.","2.1.1"],["The - and + quantity buttons are plain images. Tab skips them, and only the number field takes focus.","They become real buttons with names, and Tab reaches them.","2.1.1"]],"chk":["Checked with the keyboard at desktop width: two product pages, a toaster and a glass kettle.","The “Complete Your Order” window handles the focus correctly. The model shows it that way in both versions.","“Checkout”, “Remove” and the quantity field can be reached, but only by pressing Shift+Tab a long way back (about 29 presses). Following any link or loading the page again leaves the panel. A mouse click on the X works.","The site has an accessibility widget from another company. It was not tested.","The width of a phone (390 px) was not checked."]}</script><script src="demo-eu.js"></script><script>
+// "Complete Your Order" handles focus well on the real page, in both versions. The cart panel stands early in the page code, so only Shift+Tab leads back to it.
+for (const card of document.querySelectorAll('.card')) {
+  const shop = card.querySelector('.shop'), out = card.querySelector('output');
+  let pass = false;
+  const early = () => { const d = shop.querySelector('.dlg'); if (d !== shop.firstElementChild) shop.prepend(d); };
+  const open = add => {
+    const w = document.createElement('div'); w.className = 'pop on own'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Complete Your Order');
+    w.innerHTML = '<b>Complete Your Order</b><div class="line"><button class="go">Close</button><button class="go">Add to Cart • €49.99</button></div>';
+    shop.append(w);
+    const [x, ok] = w.querySelectorAll('button'), shut = () => { w.remove(); add.focus(); };
+    x.onfocus = () => out.textContent = '“Complete Your Order. Close, button”';
+    ok.onfocus = () => out.textContent = '“Add to Cart, €49.99, button”';
+    x.onclick = shut;
+    ok.onclick = () => { shut(); pass = true; add.click(); pass = false; };
+    w.onkeydown = k => {
+      k.stopPropagation();
+      if (k.key == 'Escape') shut();
+      if (k.key == 'Tab') { k.preventDefault(); (document.activeElement == x ? ok : x).focus(); }
+    };
+    x.focus();
+  };
+  const catchAdd = ev => {
+    const add = ev.target.closest('.buy');
+    if (pass || !add || add.textContent != 'Add to cart' || (ev.type == 'keydown' && ev.key != 'Enter' && ev.key != ' ')) return;
+    ev.preventDefault(); ev.stopPropagation(); early(); open(add);
+  };
+  card.addEventListener('click', catchAdd, true); card.addEventListener('keydown', catchAdd, true);
+  card.querySelector('header .go').addEventListener('click', () => { early(); });
+  if (card.id == 'a') shop.addEventListener('keydown', k => { if (k.key == 'Escape' && shop.querySelector('.dlg.on')) out.textContent = 'Nothing happens. The panel stays open.'; });
+  early();
+}
+</script></body></html>
